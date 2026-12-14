@@ -13,6 +13,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.hardware.input.InputManager;
 import android.os.Build;
 import android.os.Handler;
@@ -22,23 +23,20 @@ import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import de.robv.android.xposed.IXposedHookLoadPackage;
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XSharedPreferences;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
-import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import io.github.libxposed.api.XposedInterface;
+import io.github.libxposed.api.XposedModule;
+import io.github.libxposed.api.XposedModuleInterface;
 
-public class TelesinHook implements IXposedHookLoadPackage {
+public class TelesinModule extends XposedModule {
 
     private static final String TAG = "TelesinBridge: ";
-    private static final String PKG = "com.custom.telesinbridge";
     private static final String ACTION_UPDATE_MAP = "com.custom.telesinbridge.UPDATE_MAP";
 
     private static final UUID UUID_SERVICE = UUID.fromString("0000fff0-0000-1000-8000-00805f9b34fb");
@@ -55,8 +53,13 @@ public class TelesinHook implements IXposedHookLoadPackage {
     private BluetoothGatt bluetoothGatt;
     private BluetoothGattCharacteristic writeCharacteristic;
     private Handler mainHandler;
+    private Method injectMethod;
 
     private final Map<String, Long> keyMap = new ConcurrentHashMap<>();
+
+    public TelesinModule(XposedInterface base, XposedModuleInterface.ModuleLoadedParam param) {
+        super(base, param);
+    }
 
     private final Runnable heartbeatRunnable = new Runnable() {
         @Override
@@ -72,7 +75,7 @@ public class TelesinHook implements IXposedHookLoadPackage {
         return (((long) kc) << 32) | (sc & 0xFFFFFFFFL);
     }
 
-    private void loadDefaults() {
+    private void loadMappings() {
         keyMap.put("dial_cw", pack(131, 59));
         keyMap.put("dial_ccw", pack(132, 60));
         keyMap.put("shutter_half", pack(133, 61));
@@ -87,12 +90,11 @@ public class TelesinHook implements IXposedHookLoadPackage {
         keyMap.put("light_btn", pack(142, 88));
 
         try {
-            XSharedPreferences xprefs = new XSharedPreferences(PKG, "keymap");
-            xprefs.reload();
+            SharedPreferences prefs = getRemotePreferences("keymap");
             for (String key : keyMap.keySet()) {
                 long cur = keyMap.get(key);
-                int kc = xprefs.getInt(key + "_kc", (int) (cur >>> 32));
-                int sc = xprefs.getInt(key + "_sc", (int) cur);
+                int kc = prefs.getInt(key + "_kc", (int) (cur >>> 32));
+                int sc = prefs.getInt(key + "_sc", (int) cur);
                 keyMap.put(key, pack(kc, sc));
             }
         } catch (Throwable ignored) {
@@ -100,34 +102,22 @@ public class TelesinHook implements IXposedHookLoadPackage {
     }
 
     @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
-        if (!"android".equals(lpparam.packageName)) return;
-
-        Class<?> systemServerClass = XposedHelpers.findClass(
-            "com.android.server.SystemServer", lpparam.classLoader);
-
-        XC_MethodHook initHook = new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) {
-                initSystemHook();
-            }
-        };
-
-        XposedBridge.hookAllMethods(systemServerClass, "startBootstrapServices", initHook);
-        XposedBridge.hookAllMethods(systemServerClass, "startOtherServices", initHook);
+    public void onSystemServerLoaded(XposedModuleInterface.SystemServerLoadedParam param) {
+        if (initialized) return;
+        initialized = true;
+        new Handler(Looper.getMainLooper()).postDelayed(this::initSystemHook, 3500L);
     }
 
     private void initSystemHook() {
-        if (initialized) return;
         try {
-            Object at = XposedHelpers.callStaticMethod(
-                XposedHelpers.findClass("android.app.ActivityThread", null), "currentActivityThread");
-            Context c = (Context) XposedHelpers.callMethod(at, "getSystemContext");
+            Class<?> atClass = Class.forName("android.app.ActivityThread");
+            Object at = atClass.getMethod("currentActivityThread").invoke(null);
+            Context c = (Context) atClass.getMethod("getSystemContext").invoke(at);
             if (c == null) return;
-            initialized = true;
             systemContext = c;
             mainHandler = new Handler(Looper.getMainLooper());
-            loadDefaults();
+            injectMethod = InputManager.class.getMethod("injectInputEvent", android.view.InputEvent.class, int.class);
+            loadMappings();
 
             IntentFilter f = new IntentFilter(BluetoothDevice.ACTION_ACL_CONNECTED);
             f.addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED);
@@ -144,7 +134,7 @@ public class TelesinHook implements IXposedHookLoadPackage {
                             int sc = i.getIntExtra(k + "_sc", (int) cur);
                             keyMap.put(k, pack(kc, sc));
                         }
-                        XposedBridge.log(TAG + "Updated key mappings");
+                        log(TAG + "Updated key mappings");
                     } else if (BluetoothDevice.ACTION_ACL_CONNECTED.equals(a)) {
                         BluetoothDevice d = getDev(i);
                         if (isGrip(d)) mainHandler.postDelayed(() -> connectGatt(d), 500L);
@@ -159,9 +149,9 @@ public class TelesinHook implements IXposedHookLoadPackage {
             };
             if (Build.VERSION.SDK_INT >= 33) systemContext.registerReceiver(r, f, 2);
             else systemContext.registerReceiver(r, f);
-            mainHandler.postDelayed(this::connectIfBonded, 4000L);
+            connectIfBonded();
         } catch (Throwable t) {
-            XposedBridge.log(TAG + "Init err: " + t.getMessage());
+            log(TAG + "Init err: " + t.getMessage());
         }
     }
 
@@ -218,7 +208,7 @@ public class TelesinHook implements IXposedHookLoadPackage {
         }
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int s) {
             if (s == BluetoothGatt.GATT_SUCCESS && UUID_CCCD.equals(d.getUuid()) && writeCharacteristic != null) {
-                XposedBridge.log(TAG + "Connected");
+                log(TAG + "Connected to Telesin Master Grip");
                 writePacket(g, writeCharacteristic, CMD_HANDSHAKE.array());
                 mainHandler.postDelayed(heartbeatRunnable, 300L);
             }
@@ -266,15 +256,14 @@ public class TelesinHook implements IXposedHookLoadPackage {
 
     private void sendMapped(String ctrl, int action) {
         Long p = keyMap.get(ctrl);
-        if (p == null || systemContext == null) return;
+        if (p == null || systemContext == null || injectMethod == null) return;
         int kc = (int) (p >>> 32), sc = (int) p.longValue();
         if (kc == 0) return;
         InputManager im = (InputManager) systemContext.getSystemService(Context.INPUT_SERVICE);
         if (im == null) return;
         long t = SystemClock.uptimeMillis();
         try {
-            XposedHelpers.callMethod(im, "injectInputEvent",
-                new KeyEvent(t, t, action, kc, 0, 0, KeyCharacterMap.BUILT_IN_KEYBOARD, sc, 0, InputDevice.SOURCE_KEYBOARD), 0);
+            injectMethod.invoke(im, new KeyEvent(t, t, action, kc, 0, 0, KeyCharacterMap.BUILT_IN_KEYBOARD, sc, 0, InputDevice.SOURCE_KEYBOARD), 0);
         } catch (Throwable ignored) {}
     }
 }
