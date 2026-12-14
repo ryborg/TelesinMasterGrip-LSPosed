@@ -123,24 +123,25 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    private int sysColor(String name, int fallback) {
+        int id = getResources().getIdentifier(name, "color", "android");
+        return id != 0 ? getColor(id) : fallback;
+    }
+
     private void initMaterialYouColors() {
         boolean dark = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-
         if (Build.VERSION.SDK_INT >= 31) {
-            try {
-                cBg = getColor(dark ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50);
-                cSurface = getColor(dark ? android.R.color.system_neutral1_800 : android.R.color.system_neutral1_100);
-                cSurfaceHigh = getColor(dark ? android.R.color.system_neutral2_800 : android.R.color.system_neutral2_200);
-                cPrimary = getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
-                cOnPrimary = getColor(dark ? android.R.color.system_accent1_900 : android.R.color.system_neutral1_0);
-                cText = getColor(dark ? android.R.color.system_neutral1_50 : android.R.color.system_neutral1_900);
-                cSubText = getColor(dark ? android.R.color.system_neutral2_200 : android.R.color.system_neutral2_700);
-                cOutline = getColor(dark ? android.R.color.system_neutral2_600 : android.R.color.system_neutral2_400);
-                return;
-            } catch (Throwable ignored) {}
+            cBg = sysColor(dark ? "system_neutral1_900" : "system_neutral1_50", dark ? 0xFF121316 : 0xFFF8F9FA);
+            cSurface = sysColor(dark ? "system_neutral1_800" : "system_neutral1_100", dark ? 0xFF1E2025 : 0xFFFFFFFF);
+            cSurfaceHigh = sysColor(dark ? "system_neutral2_800" : "system_neutral2_200", dark ? 0xFF282A30 : 0xFFEEF0F4);
+            cPrimary = sysColor(dark ? "system_accent1_200" : "system_accent1_600", dark ? 0xFFA8C7FA : 0xFF0B57D0);
+            cOnPrimary = sysColor(dark ? "system_accent1_900" : "system_neutral1_0", dark ? 0xFF062E6F : 0xFFFFFFFF);
+            cText = sysColor(dark ? "system_neutral1_50" : "system_neutral1_900", dark ? 0xFFE3E3E3 : 0xFF1F1F1F);
+            cSubText = sysColor(dark ? "system_neutral2_200" : "system_neutral2_700", dark ? 0xFFC4C7C5 : 0xFF444746);
+            cOutline = sysColor(dark ? "system_neutral2_600" : "system_neutral2_400", dark ? 0xFF444746 : 0xFFC4C7C5);
+            return;
         }
-
         cBg = dark ? 0xFF121316 : 0xFFF8F9FA;
         cSurface = dark ? 0xFF1E2025 : 0xFFFFFFFF;
         cSurfaceHigh = dark ? 0xFF282A30 : 0xFFEEF0F4;
