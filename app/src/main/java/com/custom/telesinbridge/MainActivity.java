@@ -1,10 +1,16 @@
 package com.custom.telesinbridge;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
@@ -28,79 +34,189 @@ public class MainActivity extends Activity {
         "zoom_in", "zoom_out", "cam_switch", "video_pause", "video_shot", "mode_btn", "light_btn"
     };
 
-    static final String[] CONTROL_LABELS = {
-        "Dial Clockwise (0x00)",
-        "Dial Counter-Clockwise (0x01)",
-        "Shutter Half-Press (0x2E/0x2F)",
-        "Shutter Full-Press (0x04)",
-        "Single-Shot Trigger (0x02)",
-        "Zoom In Lever (0x10/0x14)",
-        "Zoom Out Lever (0x15/0x19)",
-        "Camera Switch Front/Rear (0x20)",
-        "Video Pause / Resume (0x29)",
-        "Video Screenshot (0x2A)",
-        "Mode / System Button (0x05-0x08)",
-        "Fill-Light / Flash Button (0x22-0x41)"
+    static final String[] CONTROL_TITLES = {
+        "Dial Clockwise",
+        "Dial Counter-Clockwise",
+        "Shutter Half-Press",
+        "Shutter Full-Press",
+        "Single-Shot Trigger",
+        "Zoom In Lever",
+        "Zoom Out Lever",
+        "Camera Switch (Front / Rear)",
+        "Video Pause / Resume",
+        "Video Screenshot",
+        "Mode / System Button",
+        "Fill-Light / Flash Button"
+    };
+
+    static final String[] CONTROL_SUBS = {
+        "BLE Packet 0x00 • Step tick",
+        "BLE Packet 0x01 • Step tick",
+        "BLE Packet 0x2E / 0x2F • Hold & Release",
+        "BLE Packet 0x04 • Hold & Release",
+        "BLE Packet 0x02 • Tap",
+        "BLE Packet 0x10 / 0x14 • Step & Hold",
+        "BLE Packet 0x15 / 0x19 • Step & Hold",
+        "BLE Packet 0x20 • Tap",
+        "BLE Packet 0x29 • Tap",
+        "BLE Packet 0x2A • Tap",
+        "BLE Packet 0x05–0x08 • Tap",
+        "BLE Packet 0x22–0x41 • Tap"
     };
 
     static final int[] DEFAULT_KEYS = {
-        131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142
+        131, 132, 80, 134, 135, 136, 137, 138, 139, 140, 141, 142
     };
 
-    static final Map<String, int[]> KEY_OPTIONS = new LinkedHashMap<>();
+    static final int[] DEFAULT_SCANS = {
+        59, 60, 211, 62, 63, 64, 65, 66, 67, 68, 87, 88
+    };
+
+    static final Map<String, Long> KEY_OPTIONS = new LinkedHashMap<>();
     static {
-        KEY_OPTIONS.put("Disabled (None)", new int[]{0, 0});
-        KEY_OPTIONS.put("F1 (131)", new int[]{131, 59});
-        KEY_OPTIONS.put("F2 (132)", new int[]{132, 60});
-        KEY_OPTIONS.put("F3 (133)", new int[]{133, 61});
-        KEY_OPTIONS.put("F4 (134)", new int[]{134, 62});
-        KEY_OPTIONS.put("F5 (135)", new int[]{135, 63});
-        KEY_OPTIONS.put("F6 (136)", new int[]{136, 64});
-        KEY_OPTIONS.put("F7 (137)", new int[]{137, 65});
-        KEY_OPTIONS.put("F8 (138)", new int[]{138, 66});
-        KEY_OPTIONS.put("F9 (139)", new int[]{139, 67});
-        KEY_OPTIONS.put("F10 (140)", new int[]{140, 68});
-        KEY_OPTIONS.put("F11 (141)", new int[]{141, 87});
-        KEY_OPTIONS.put("F12 (142)", new int[]{142, 88});
-        KEY_OPTIONS.put("Volume Up (24)", new int[]{24, 115});
-        KEY_OPTIONS.put("Volume Down (25)", new int[]{25, 114});
-        KEY_OPTIONS.put("Camera Shutter (27)", new int[]{27, 212});
-        KEY_OPTIONS.put("Focus (80)", new int[]{80, 211});
-        KEY_OPTIONS.put("Zoom In (168)", new int[]{168, 418});
-        KEY_OPTIONS.put("Zoom Out (169)", new int[]{169, 419});
-        KEY_OPTIONS.put("Media Play/Pause (85)", new int[]{85, 164});
-        KEY_OPTIONS.put("Media Next (87)", new int[]{87, 163});
-        KEY_OPTIONS.put("Media Previous (88)", new int[]{88, 165});
-        KEY_OPTIONS.put("D-Pad Up (19)", new int[]{19, 103});
-        KEY_OPTIONS.put("D-Pad Down (20)", new int[]{20, 108});
-        KEY_OPTIONS.put("D-Pad Left (21)", new int[]{21, 105});
-        KEY_OPTIONS.put("D-Pad Right (22)", new int[]{22, 106});
-        KEY_OPTIONS.put("Enter (66)", new int[]{66, 28});
+        KEY_OPTIONS.put("Disabled (None)", pack(0, 0));
+        KEY_OPTIONS.put("Focus — KEYCODE_FOCUS (80)", pack(80, 211));
+        KEY_OPTIONS.put("Camera Shutter — KEYCODE_CAMERA (27)", pack(27, 212));
+        KEY_OPTIONS.put("Volume Up (24)", pack(24, 115));
+        KEY_OPTIONS.put("Volume Down (25)", pack(25, 114));
+        KEY_OPTIONS.put("Zoom In (168)", pack(168, 418));
+        KEY_OPTIONS.put("Zoom Out (169)", pack(169, 419));
+        KEY_OPTIONS.put("F1 (131)", pack(131, 59));
+        KEY_OPTIONS.put("F2 (132)", pack(132, 60));
+        KEY_OPTIONS.put("F3 (133)", pack(133, 61));
+        KEY_OPTIONS.put("F4 (134)", pack(134, 62));
+        KEY_OPTIONS.put("F5 (135)", pack(135, 63));
+        KEY_OPTIONS.put("F6 (136)", pack(136, 64));
+        KEY_OPTIONS.put("F7 (137)", pack(137, 65));
+        KEY_OPTIONS.put("F8 (138)", pack(138, 66));
+        KEY_OPTIONS.put("F9 (139)", pack(139, 67));
+        KEY_OPTIONS.put("F10 (140)", pack(140, 68));
+        KEY_OPTIONS.put("F11 (141)", pack(141, 87));
+        KEY_OPTIONS.put("F12 (142)", pack(142, 88));
+        KEY_OPTIONS.put("Media Play/Pause (85)", pack(85, 164));
+        KEY_OPTIONS.put("Media Next (87)", pack(87, 163));
+        KEY_OPTIONS.put("Media Previous (88)", pack(88, 165));
+        KEY_OPTIONS.put("D-Pad Up (19)", pack(19, 103));
+        KEY_OPTIONS.put("D-Pad Down (20)", pack(20, 108));
+        KEY_OPTIONS.put("D-Pad Left (21)", pack(21, 105));
+        KEY_OPTIONS.put("D-Pad Right (22)", pack(22, 106));
+        KEY_OPTIONS.put("Enter (66)", pack(66, 28));
+    }
+
+    private static long pack(int kc, int sc) {
+        return (((long) kc) << 32) | (sc & 0xFFFFFFFFL);
     }
 
     private SharedPreferences prefs;
+    private int cBg, cSurface, cSurfaceHigh, cPrimary, cOnPrimary, cText, cSubText, cOutline;
+
+    private int dp(int v) {
+        return (int) TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
+    }
+
+    private GradientDrawable pill(int fillColor, int strokeColor, int radiusDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fillColor);
+        d.setCornerRadius(dp(radiusDp));
+        if (strokeColor != 0) d.setStroke(dp(1), strokeColor);
+        return d;
+    }
+
+    private void initMaterialYouColors() {
+        boolean dark = (getResources().getConfiguration().uiMode
+            & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                cBg = getColor(dark ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50);
+                cSurface = getColor(dark ? android.R.color.system_neutral1_800 : android.R.color.system_neutral1_100);
+                cSurfaceHigh = getColor(dark ? android.R.color.system_neutral2_800 : android.R.color.system_neutral2_200);
+                cPrimary = getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
+                cOnPrimary = getColor(dark ? android.R.color.system_accent1_900 : android.R.color.system_neutral1_0);
+                cText = getColor(dark ? android.R.color.system_neutral1_50 : android.R.color.system_neutral1_900);
+                cSubText = getColor(dark ? android.R.color.system_neutral2_200 : android.R.color.system_neutral2_700);
+                cOutline = getColor(dark ? android.R.color.system_neutral2_600 : android.R.color.system_neutral2_400);
+                return;
+            } catch (Throwable ignored) {}
+        }
+
+        cBg = dark ? 0xFF121316 : 0xFFF8F9FA;
+        cSurface = dark ? 0xFF1E2025 : 0xFFFFFFFF;
+        cSurfaceHigh = dark ? 0xFF282A30 : 0xFFEEF0F4;
+        cPrimary = dark ? 0xFFA8C7FA : 0xFF0B57D0;
+        cOnPrimary = dark ? 0xFF062E6F : 0xFFFFFFFF;
+        cText = dark ? 0xFFE3E3E3 : 0xFF1F1F1F;
+        cSubText = dark ? 0xFFC4C7C5 : 0xFF444746;
+        cOutline = dark ? 0xFF444746 : 0xFFC4C7C5;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        initMaterialYouColors();
         prefs = getSharedPreferences("keymap", MODE_PRIVATE);
 
+        getWindow().setStatusBarColor(cBg);
+        getWindow().setNavigationBarColor(cBg);
+
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setBackgroundColor(cBg);
+        screen.setFitsSystemWindows(true);
+
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(dp(12), dp(12), dp(16), dp(12));
+
+        TextView backBtn = new TextView(this);
+        backBtn.setText("←");
+        backBtn.setTextSize(22f);
+        backBtn.setTextColor(cText);
+        backBtn.setGravity(Gravity.CENTER);
+        backBtn.setBackground(pill(cSurfaceHigh, 0, 100));
+        backBtn.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(42)));
+        backBtn.setOnClickListener(v -> finish());
+        topBar.addView(backBtn);
+
+        TextView title = new TextView(this);
+        title.setText("Telesin Grip Settings");
+        title.setTextSize(20f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(cText);
+        title.setPadding(dp(14), 0, dp(8), 0);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        topBar.addView(title);
+
+        TextView rebootBtn = new TextView(this);
+        rebootBtn.setText("Soft Reboot");
+        rebootBtn.setTextSize(13f);
+        rebootBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        rebootBtn.setTextColor(cOnPrimary);
+        rebootBtn.setBackground(pill(cPrimary, 0, 100));
+        rebootBtn.setPadding(dp(16), dp(10), dp(16), dp(10));
+        rebootBtn.setOnClickListener(v -> confirmSoftReboot());
+        topBar.addView(rebootBtn);
+
+        screen.addView(topBar);
+
         ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(40, 60, 40, 60);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dp(16), dp(4), dp(16), dp(28));
 
-        TextView header = new TextView(this);
-        header.setText("Telesin Master Grip Control Panel");
-        header.setTextSize(20f);
-        header.setTextColor(Color.WHITE);
-        root.addView(header);
-
-        TextView sub = new TextView(this);
-        sub.setText("Changes apply live to system_server without rebooting.");
-        sub.setTextSize(13f);
-        sub.setPadding(0, 8, 0, 32);
-        root.addView(sub);
+        TextView banner = new TextView(this);
+        banner.setText("Changes broadcast live to system_server. Use Soft Reboot if you just updated the module.");
+        banner.setTextSize(13f);
+        banner.setTextColor(cSubText);
+        banner.setBackground(pill(cSurfaceHigh, 0, 16));
+        banner.setPadding(dp(16), dp(12), dp(16), dp(12));
+        LinearLayout.LayoutParams banLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        banLp.setMargins(0, 0, 0, dp(14));
+        banner.setLayoutParams(banLp);
+        list.addView(banner);
 
         String[] optionNames = KEY_OPTIONS.keySet().toArray(new String[0]);
 
@@ -108,16 +224,32 @@ public class MainActivity extends Activity {
             final String ctrlKey = CONTROLS[i];
             final int defCode = DEFAULT_KEYS[i];
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(0, 14, 0, 14);
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(pill(cSurface, cOutline, 20));
+            card.setPadding(dp(18), dp(14), dp(18), dp(14));
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardLp.setMargins(0, 0, 0, dp(10));
+            card.setLayoutParams(cardLp);
 
-            TextView label = new TextView(this);
-            label.setText(CONTROL_LABELS[i]);
-            label.setTextSize(14f);
-            row.addView(label);
+            TextView cTitle = new TextView(this);
+            cTitle.setText(CONTROL_TITLES[i]);
+            cTitle.setTextSize(16f);
+            cTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            cTitle.setTextColor(cText);
+            card.addView(cTitle);
+
+            TextView cSub = new TextView(this);
+            cSub.setText(CONTROL_SUBS[i]);
+            cSub.setTextSize(12f);
+            cSub.setTextColor(cSubText);
+            cSub.setPadding(0, dp(2), 0, dp(10));
+            card.addView(cSub);
 
             Spinner spinner = new Spinner(this);
+            spinner.setBackground(pill(cSurfaceHigh, 0, 12));
+            spinner.setPadding(dp(12), dp(6), dp(12), dp(6));
             ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item, optionNames);
             spinner.setAdapter(adapter);
@@ -125,53 +257,70 @@ public class MainActivity extends Activity {
             int savedCode = prefs.getInt(ctrlKey + "_kc", defCode);
             int selIdx = 0;
             for (int j = 0; j < optionNames.length; j++) {
-                if (KEY_OPTIONS.get(optionNames[j])[0] == savedCode) {
-                    selIdx = j;
-                    break;
-                }
+                long p = KEY_OPTIONS.get(optionNames[j]);
+                if ((int) (p >>> 32) == savedCode) { selIdx = j; break; }
             }
             spinner.setSelection(selIdx, false);
 
             spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override
                 public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                    int[] pair = KEY_OPTIONS.get(optionNames[pos]);
+                    long p = KEY_OPTIONS.get(optionNames[pos]);
                     prefs.edit()
-                        .putInt(ctrlKey + "_kc", pair[0])
-                        .putInt(ctrlKey + "_sc", pair[1])
+                        .putInt(ctrlKey + "_kc", (int) (p >>> 32))
+                        .putInt(ctrlKey + "_sc", (int) p)
                         .apply();
                     pushConfigToSystem();
                 }
-
-                @Override
                 public void onNothingSelected(AdapterView<?> parent) {}
             });
 
-            row.addView(spinner);
-            root.addView(row);
+            card.addView(spinner);
+            list.addView(card);
         }
 
         Button resetBtn = new Button(this);
-        resetBtn.setText("Reset All to Default (F1 - F12)");
+        resetBtn.setText("Reset All Mappings to Default");
+        resetBtn.setAllCaps(false);
+        resetBtn.setTextSize(15f);
+        resetBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        resetBtn.setTextColor(cText);
+        resetBtn.setBackground(pill(cSurfaceHigh, cOutline, 100));
+        resetBtn.setPadding(dp(20), dp(14), dp(20), dp(14));
+        LinearLayout.LayoutParams resLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        resLp.setMargins(0, dp(10), 0, 0);
+        resetBtn.setLayoutParams(resLp);
         resetBtn.setOnClickListener(v -> {
             SharedPreferences.Editor ed = prefs.edit();
             for (int i = 0; i < CONTROLS.length; i++) {
-                int kc = DEFAULT_KEYS[i];
-                int sc = 59 + i;
-                if (kc == 141) sc = 87;
-                if (kc == 142) sc = 88;
-                ed.putInt(CONTROLS[i] + "_kc", kc).putInt(CONTROLS[i] + "_sc", sc);
+                ed.putInt(CONTROLS[i] + "_kc", DEFAULT_KEYS[i]).putInt(CONTROLS[i] + "_sc", DEFAULT_SCANS[i]);
             }
             ed.apply();
             pushConfigToSystem();
-            Toast.makeText(this, "Reset to F1-F12 defaults", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Defaults restored", Toast.LENGTH_SHORT).show();
             recreate();
         });
-        root.addView(resetBtn);
+        list.addView(resetBtn);
 
-        scroll.addView(root);
-        setContentView(scroll);
+        scroll.addView(list);
+        screen.addView(scroll);
+        setContentView(screen);
         pushConfigToSystem();
+    }
+
+    private void confirmSoftReboot() {
+        new AlertDialog.Builder(this)
+            .setTitle("Soft Reboot")
+            .setMessage("Restart Android userspace (zygote) now to reload system_server?")
+            .setPositiveButton("Reboot", (d, w) -> {
+                try {
+                    Runtime.getRuntime().exec(new String[]{"su", "-c", "setprop ctl.restart zygote"});
+                } catch (Throwable t) {
+                    Toast.makeText(this, "Root access required for Soft Reboot", Toast.LENGTH_SHORT).show();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
     }
 
     private void pushConfigToSystem() {
@@ -179,7 +328,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < CONTROLS.length; i++) {
             String k = CONTROLS[i];
             intent.putExtra(k + "_kc", prefs.getInt(k + "_kc", DEFAULT_KEYS[i]));
-            intent.putExtra(k + "_sc", prefs.getInt(k + "_sc", 59 + i));
+            intent.putExtra(k + "_sc", prefs.getInt(k + "_sc", DEFAULT_SCANS[i]));
         }
         sendBroadcast(intent);
     }

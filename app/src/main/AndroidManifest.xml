@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.custom.telesinbridge"
-    android:versionCode="3"
-    android:versionName="1.2">
+    android:versionCode="4"
+    android:versionName="1.3">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <application android:label="Telesin Master Grip Bridge">
+    <application
+        android:label="Telesin Master Grip Bridge"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight.NoActionBar">
+
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription" android:value="Bridges Telesin Master Grip BLE commands to customizable hardware KeyEvents" />
         <meta-data android:name="xposedminversion" android:value="101" />

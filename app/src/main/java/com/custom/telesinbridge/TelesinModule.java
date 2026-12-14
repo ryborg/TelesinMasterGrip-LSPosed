@@ -57,8 +57,8 @@ public class TelesinModule extends XposedModule {
 
     private final Map<String, Long> keyMap = new ConcurrentHashMap<>();
 
-    public TelesinModule(XposedInterface base, XposedModuleInterface.ModuleLoadedParam param) {
-        super(base, param);
+    public TelesinModule(XposedInterface base) {
+        super(base);
     }
 
     private final Runnable heartbeatRunnable = new Runnable() {
@@ -78,7 +78,7 @@ public class TelesinModule extends XposedModule {
     private void loadMappings() {
         keyMap.put("dial_cw", pack(131, 59));
         keyMap.put("dial_ccw", pack(132, 60));
-        keyMap.put("shutter_half", pack(133, 61));
+        keyMap.put("shutter_half", pack(80, 211));
         keyMap.put("shutter_full", pack(134, 62));
         keyMap.put("shutter_single", pack(135, 63));
         keyMap.put("zoom_in", pack(136, 64));
