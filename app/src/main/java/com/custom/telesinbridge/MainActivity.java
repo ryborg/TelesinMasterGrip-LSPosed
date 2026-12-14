@@ -333,4 +333,138 @@ public class MainActivity extends Activity {
         }
         sendBroadcast(intent);
     }
+}        // Zoom Repeat Rate Card
+        LinearLayout repCard = makeCard();
+        repCard.addView(makeLabel("Zoom Lever Hold Repeat Rate", 16f, true, cText));
+        repCard.addView(makeLabel("Repeat tap interval while holding Zoom In / Out (0x14 / 0x19)", 12f, false, cSubText));
+
+        int savedRep = prefs.getInt("zoom_repeat_ms", 0);
+        int repIdx = 0;
+        for (int j = 0; j < REPEAT_VALUES.length; j++) {
+            if (REPEAT_VALUES[j] == savedRep) { repIdx = j; break; }
+        }
+        TextView repSelector = makeSelectorPill(REPEAT_LABELS[repIdx]);
+        repSelector.setOnClickListener(v -> {
+            int curVal = prefs.getInt("zoom_repeat_ms", 0);
+            int checked = 0;
+            for (int j = 0; j < REPEAT_VALUES.length; j++) {
+                if (REPEAT_VALUES[j] == curVal) { checked = j; break; }
+            }
+            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Zoom Hold Repeat Rate")
+                .setSingleChoiceItems(REPEAT_LABELS, checked, (dlg, which) -> {
+                    prefs.edit().putInt("zoom_repeat_ms", REPEAT_VALUES[which]).apply();
+                    repSelector.setText(REPEAT_LABELS[which] + "   ▼");
+                    pushConfigToSystem();
+                    dlg.dismiss();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+        });
+        repCard.addView(repSelector);
+        list.addView(repCard);
+
+        String[] optionNames = KEY_OPTIONS.keySet().toArray(new String[0]);
+        for (int i = 0; i < CONTROLS.length; i++) {
+            final String ctrlKey = CONTROLS[i];
+            final String ctrlTitle = CONTROL_TITLES[i];
+            final int defCode = DEFAULT_KEYS[i];
+
+            LinearLayout card = makeCard();
+            card.addView(makeLabel(ctrlTitle, 16f, true, cText));
+            card.addView(makeLabel(CONTROL_SUBS[i], 12f, false, cSubText));
+
+            int savedCode = prefs.getInt(ctrlKey + "_kc", defCode);
+            int selIdx = 0;
+            for (int j = 0; j < optionNames.length; j++) {
+                if ((int) (KEY_OPTIONS.get(optionNames[j]) >>> 32) == savedCode) {
+                    selIdx = j;
+                    break;
+                }
+            }
+
+            TextView selector = makeSelectorPill(optionNames[selIdx]);
+            selector.setOnClickListener(v -> {
+                int curKc = prefs.getInt(ctrlKey + "_kc", defCode);
+                int checked = 0;
+                for (int j = 0; j < optionNames.length; j++) {
+                    if ((int) (KEY_OPTIONS.get(optionNames[j]) >>> 32) == curKc) {
+                        checked = j;
+                        break;
+                    }
+                }
+                new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle(ctrlTitle)
+                    .setSingleChoiceItems(optionNames, checked, (dlg, which) -> {
+                        long pair = KEY_OPTIONS.get(optionNames[which]);
+                        prefs.edit()
+                            .putInt(ctrlKey + "_kc", (int) (pair >>> 32))
+                            .putInt(ctrlKey + "_sc", (int) pair)
+                            .apply();
+                        selector.setText(optionNames[which] + "   ▼");
+                        pushConfigToSystem();
+                        dlg.dismiss();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            });
+
+            card.addView(selector);
+            list.addView(card);
+        }
+
+        Button resetBtn = new Button(this);
+        resetBtn.setText("Reset All Mappings to Default");
+        resetBtn.setAllCaps(false);
+        resetBtn.setTextSize(15f);
+        resetBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        resetBtn.setTextColor(cText);
+        resetBtn.setBackground(pill(cSurfaceHigh, cOutline, 100));
+        resetBtn.setPadding(dp(20), dp(14), dp(20), dp(14));
+        LinearLayout.LayoutParams resLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        resLp.setMargins(0, dp(10), 0, 0);
+        resetBtn.setLayoutParams(resLp);
+        resetBtn.setOnClickListener(v -> {
+            SharedPreferences.Editor ed = prefs.edit();
+            for (int i = 0; i < CONTROLS.length; i++) {
+                ed.putInt(CONTROLS[i] + "_kc", DEFAULT_KEYS[i]).putInt(CONTROLS[i] + "_sc", DEFAULT_SCANS[i]);
+            }
+            ed.apply();
+            pushConfigToSystem();
+            Toast.makeText(this, "Defaults restored", Toast.LENGTH_SHORT).show();
+            recreate();
+        });
+        list.addView(resetBtn);
+
+        scroll.addView(list);
+        screen.addView(scroll);
+        setContentView(screen);
+        pushConfigToSystem();
+    }
+
+    private void confirmSoftReboot() {
+        new AlertDialog.Builder(this)
+            .setTitle("Soft Reboot")
+            .setMessage("Restart Android userspace (zygote) now to reload system_server?")
+            .setPositiveButton("Reboot", (d, w) -> {
+                try {
+                    Runtime.getRuntime().exec(new String[]{"su", "-c", "setprop ctl.restart zygote"});
+                } catch (Throwable t) {
+                    Toast.makeText(this, "Root access required for Soft Reboot", Toast.LENGTH_SHORT).show();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void pushConfigToSystem() {
+        Intent intent = new Intent(ACTION_UPDATE_MAP);
+        for (int i = 0; i < CONTROLS.length; i++) {
+            String k = CONTROLS[i];
+            intent.putExtra(k + "_kc", prefs.getInt(k + "_kc", DEFAULT_KEYS[i]));
+            intent.putExtra(k + "_sc", prefs.getInt(k + "_sc", DEFAULT_SCANS[i]));
+        }
+        sendBroadcast(intent);
+    }
 }
