@@ -2,7 +2,7 @@
 
 An Xposed module that bridges the **Telesin Master Grip** into a universal hardware input controller on Android—without requiring the ReefColor companion app or floating touch-simulation overlays.
 
-![Android 8.0+](https://shields.ioAndroid-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white) ![Xposed API 93+](https://shields.ioXposed-API_93%2B-ff69b4?style=for-the-badge) ![License GPL-3.0](https://shields.ioLicense-GPL--3.0-blue?style=for-the-badge)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white) ![Xposed API 93+](https://img.shields.io/badge/Xposed-API_93%2B-ff69b4?style=for-the-badge) ![License GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)
 
 ## Requirements
 
