@@ -1,0 +1,3 @@
+An Xposed/LSPosed module that intercepts proprietary BLE GATT notifications from the Telesin Master Grip inside system_server and translates every dial tick, half-press, full shutter press, zoom lever movement, and function button into native Android hardware KeyEvents (BUILT_IN_KEYBOARD).
+
+Eliminates the need for the ReefColor companion app or floating touch overlays, letting Key Mapper bind every hardware control directly to Samsung Camera, Blackmagic Camera, or system actions.
