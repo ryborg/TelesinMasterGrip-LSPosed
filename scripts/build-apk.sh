@@ -50,5 +50,5 @@ d8 --lib "$J" --output build/dex build/classes/com/custom/telesinbridge/*.class
 zip -j build/unsigned.apk build/dex/classes.dex
 (cd app/src/main/resources && zip -ur "$OLDPWD/build/unsigned.apk" META-INF)
 zipalign -f -p 4 build/unsigned.apk build/aligned.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass pass:android --out TelesinBridge-v1.3.apk build/aligned.apk
-echo "Built TelesinBridge-v1.3.apk with persistent keystore"
+apksigner sign --ks "$KEYSTORE" --ks-pass pass:android --out TelesinBridge-v1.4.apk build/aligned.apk
+echo "Built TelesinBridge-v1.4.apk with persistent keystore"

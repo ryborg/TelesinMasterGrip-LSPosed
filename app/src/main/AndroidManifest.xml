@@ -11,7 +11,7 @@
 
     <application
         android:label="Telesin Master Grip Bridge"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight.NoActionBar">
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription" android:value="Bridges Telesin Master Grip BLE commands to customizable hardware KeyEvents" />
